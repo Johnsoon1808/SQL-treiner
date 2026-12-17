@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>SQL-тренажёр: интернет-магазин</title>
+<meta name="claude:search" content="Тренажёр по SQL для студентов: 100 задач с автопроверкой на учебной базе интернет-магазина. Запросы SELECT, фильтрация, сортировка, функции, агрегаты. Работает в браузере, похож на учебные платформы по SQL и MySQL.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f7f7f5;--fg:#1f1f1d;--card:#fff;--bd:#dcdcd6;--ac:#2f6fed;--ok:#1a7f45;--bad:#c0392b;--mut:#6b6b66;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--fg:#ececea;--card:#222220;--bd:#3a3a36;--ac:#6d9bff;--ok:#4cc27d;--bad:#ff7b6b;--mut:#a0a09a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171716;--fg:#ececea;--card:#222220;--bd:#3a3a36;--ac:#6d9bff;--ok:#4cc27d;--bad:#ff7b6b;--mut:#a0a09a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:0 0 4px}.m{color:var(--mut);font-size:.9rem}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin:12px 0}
+#dots{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:12px 0}.mg{margin:0 0 10px}.mg:last-child{margin:0}.ml{font-size:.85rem;color:var(--mut);margin:0 0 4px}.ml.cm{color:var(--fg);font-weight:600}.ml span{float:right}.dr{display:flex;flex-wrap:wrap;gap:6px}
+.d{width:34px;height:34px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer}
+.d.cur{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:700}.d.ok{background:var(--ok);color:#fff;border-color:var(--ok)}.d.cur.ok{outline:3px solid var(--ac);outline-offset:1px}
+textarea{width:100%;min-height:96px;box-sizing:border-box;font:15px/1.4 ui-monospace,Consolas,monospace;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:10px}
+button.b{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:1rem;cursor:pointer;margin:8px 8px 0 0}
+button.g{background:transparent;color:var(--ac);border:1px solid var(--bd)}
+.w{overflow-x:auto;margin-top:10px}table{border-collapse:collapse;font-size:.9rem}
+th,td{border:1px solid var(--bd);padding:4px 10px;text-align:left;white-space:nowrap}th{background:var(--bg)}
+.ok-t{color:var(--ok);font-weight:600}.bad-t{color:var(--bad);font-weight:600}
+pre{background:var(--bg);padding:8px;border-radius:8px;overflow-x:auto;margin:6px 0}
+summary{cursor:pointer;font-weight:600}
+</style></head><body><main>
+<h1>SQL-тренажёр: интернет-магазин</h1>
+<div class="m" id="prog"></div>
+<div id="dots"></div>
+<details class="c"><summary>Схема базы данных</summary>
+<p><b>products</b> (id, name, category, price, stock)<br><b>customers</b> (id, name, city, email) — email может быть NULL<br><b>orders</b> (id, customer_id, order_date, status, amount)<br>Статусы заказов: «новый», «в пути», «доставлен», «отменён».</p><div id="tabs"></div></details>
+<details class="c" id="th"><summary>Теория</summary><div id="thb" style="margin-top:8px"></div></details>
+<details class="c" id="exp"><summary>Результат</summary><div id="expb"></div></details>
+<div class="c">
+<div class="m" id="mod"></div>
+<h2 id="q" style="font-size:1.1rem;margin:6px 0 10px"></h2>
+<textarea id="sql" placeholder="Напишите запрос SELECT… (Ctrl+Enter — выполнить)" spellcheck="false"></textarea>
+<button class="b" onclick="runq()">Проверить</button><button class="b g" onclick="hnt()">Подсказка</button><button class="b g" onclick="go(i+1)">Пропустить →</button><button class="b g" onclick="go(i+1)">Дальше →</button>
+<p class="m" id="hint" hidden></p>
+<div id="out"></div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/alasql@4.1.8/dist/alasql.min.js"></script>
+<script>
+const M=['Первый запрос','Фильтрация','Сортировка и выборка','Выражения и функции','Агрегатные функции','Группировка','Связи между таблицами (JOIN)','Подзапросы','Изменение данных','Создание таблиц'];
+const T=[
+[1,'Выведите все данные из таблицы товаров.','Звёздочка * означает «все столбцы».','SELECT * FROM products',0],
+[1,'Выведите названия и цены всех товаров.','Столбцы перечисляются через запятую.','SELECT name, price FROM products',0],
+[1,'Выведите имена и города всех клиентов.','Таблица customers, столбцы name и city.','SELECT name, city FROM customers',0],
+[1,'Выведите название товара под именем title и цену под именем cost.','AS задаёт псевдоним столбца.','SELECT name AS title, price AS cost FROM products',0],
+[1,'Выведите название товара и его цену с НДС 20%.','Цену можно умножить на 1.2 прямо в SELECT.','SELECT name, price*1.2 FROM products',0],
+[2,'Выведите товары дороже 20000 рублей.','WHERE price > …','SELECT * FROM products WHERE price > 20000',0],
+[2,'Выведите всех клиентов из Москвы.','Текст в запросе берётся в одинарные кавычки.',"SELECT * FROM customers WHERE city = 'Москва'",0],
+[2,'Выведите название и цену товаров категории «Аксессуары» дешевле 2000 рублей.','Два условия соединяются через AND.',"SELECT name, price FROM products WHERE category = 'Аксессуары' AND price < 2000",0],
+[2,'Выведите клиентов из Казани или Самары.','Удобно использовать IN (…, …).',"SELECT * FROM customers WHERE city IN ('Казань','Самара')",0],
+[2,'Выведите товары с ценой от 10000 до 25000 включительно.','BETWEEN … AND … включает границы.','SELECT * FROM products WHERE price BETWEEN 10000 AND 25000',0],
+[2,'Выведите клиентов, у которых не указан email.','Для NULL нужен IS NULL, а не знак =.','SELECT * FROM customers WHERE email IS NULL',0],
+[3,'Выведите название и цену товаров по возрастанию цены.','ORDER BY price.','SELECT name, price FROM products ORDER BY price',1],
+[3,'Выведите название и цену товаров по убыванию цены.','Добавьте DESC после столбца.','SELECT name, price FROM products ORDER BY price DESC',1],
+[3,'Выведите три самых дорогих товара (название и цена).','Сортировка по убыванию плюс LIMIT 3.','SELECT name, price FROM products ORDER BY price DESC LIMIT 3',1],
+[3,'Выведите список городов клиентов без повторов.','DISTINCT убирает дубликаты.','SELECT DISTINCT city FROM customers',0],
+[3,'Выведите категории товаров без повторов по алфавиту.','DISTINCT и ORDER BY вместе.','SELECT DISTINCT category FROM products ORDER BY category',1],
+[4,'Выведите названия всех товаров заглавными буквами.','Функция UPPER(столбец).','SELECT UPPER(name) FROM products',0],
+[4,'Выведите название товара и цену со скидкой 10%.','Умножьте цену на 0.9.','SELECT name, price*0.9 AS sale FROM products',0],
+[4,'Выведите название товара и стоимость его запаса на складе.','Цена × количество на складе.','SELECT name, price*stock FROM products',0],
+[4,'Выведите название товара и метку: «дорогой», если цена от 20000, иначе «доступный».','CASE WHEN … THEN … ELSE … END.',"SELECT name, CASE WHEN price >= 20000 THEN 'дорогой' ELSE 'доступный' END FROM products",0],
+[4,'Выведите номер и сумму со скидкой 5% для доставленных заказов.','WHERE по статусу и amount*0.95.',"SELECT id, amount*0.95 FROM orders WHERE status = 'доставлен'",0],
+[5,'Сколько всего товаров в магазине?','COUNT(*) считает строки.','SELECT COUNT(*) FROM products',0],
+[5,'Какова общая сумма всех заказов?','SUM(amount).','SELECT SUM(amount) FROM orders',0],
+[5,'Какова средняя цена товара?','AVG(price).','SELECT AVG(price) FROM products',0],
+[5,'Найдите максимальную и минимальную цену товара (в таком порядке).','MAX и MIN в одном SELECT.','SELECT MAX(price), MIN(price) FROM products',0],
+[5,'Сколько заказов имеет статус «доставлен»?','COUNT(*) вместе с WHERE.',"SELECT COUNT(*) FROM orders WHERE status = 'доставлен'",0],
+[5,'Какова суммарная стоимость заказов клиента с id = 1?','SUM(amount) и условие по customer_id.','SELECT SUM(amount) FROM orders WHERE customer_id = 1',0],
+[5,'Сколько товаров категории «Мониторы»?','COUNT(*) и условие по category.',"SELECT COUNT(*) FROM products WHERE category = 'Мониторы'",0],
+[6,'Выведите категорию и число товаров в ней для каждой категории.','GROUP BY category и COUNT(*).',"SELECT category, COUNT(*) FROM products GROUP BY category",0],
+[6,'Выведите категорию и среднюю цену товара в ней.','AVG(price) с группировкой.',"SELECT category, AVG(price) FROM products GROUP BY category",0],
+[6,'Выведите город и число клиентов из него.','Группируйте таблицу customers по city.',"SELECT city, COUNT(*) FROM customers GROUP BY city",0],
+[6,'Выведите категории и число товаров, но только для категорий, где товаров больше двух.','Условие на группу пишется в HAVING, а не в WHERE.',"SELECT category, COUNT(*) FROM products GROUP BY category HAVING COUNT(*) > 2",0],
+[6,'Выведите id клиента и общую сумму его заказов, если она больше 20000.','SUM(amount), GROUP BY customer_id и HAVING.',"SELECT customer_id, SUM(amount) FROM orders GROUP BY customer_id HAVING SUM(amount) > 20000",0],
+[7,'Выведите номер заказа и имя клиента, который его сделал.','JOIN customers ON orders.customer_id = customers.id.',"SELECT o.id, c.name FROM orders o JOIN customers c ON o.customer_id = c.id",0],
+[7,'Выведите имя клиента, дату и сумму для всех доставленных заказов.','JOIN плюс WHERE по статусу заказа.',"SELECT c.name, o.order_date, o.amount FROM orders o JOIN customers c ON o.customer_id = c.id WHERE o.status = 'доставлен'",0],
+[7,'Выведите имена клиентов из Москвы и номера их заказов.','Условие по городу относится к таблице customers.',"SELECT c.name, o.id FROM customers c JOIN orders o ON c.id = o.customer_id WHERE c.city = 'Москва'",0],
+[7,'Выведите всех клиентов и номера их заказов, включая клиентов без заказов.','Нужен LEFT JOIN: клиенты слева, заказы справа.',"SELECT c.name, o.id FROM customers c LEFT JOIN orders o ON c.id = o.customer_id",0],
+[7,'Выведите имя клиента и общую сумму его заказов.','JOIN, затем SUM(o.amount) и GROUP BY c.name.',"SELECT c.name, SUM(o.amount) FROM customers c JOIN orders o ON c.id = o.customer_id GROUP BY c.name",0],
+[8,'Выведите название и цену товаров, которые дороже средней цены.','Среднюю цену получите подзапросом в скобках.',"SELECT name, price FROM products WHERE price > (SELECT AVG(price) FROM products)",0],
+[8,'Выведите имена клиентов, у которых есть хотя бы один заказ.','WHERE id IN (SELECT customer_id FROM orders).',"SELECT name FROM customers WHERE id IN (SELECT customer_id FROM orders)",0],
+[8,'Выведите имена клиентов, у которых нет ни одного заказа.','То же, но с NOT IN.',"SELECT name FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)",0],
+[8,'Выведите номер и сумму заказов, которые больше средней суммы заказа.','Сравните amount со средним значением из подзапроса.',"SELECT id, amount FROM orders WHERE amount > (SELECT AVG(amount) FROM orders)",0],
+[9,'Добавьте нового клиента: id 9, имя «Орлов Игорь», город Тверь, email orlov@mail.ru.','INSERT INTO customers (столбцы) VALUES (значения). Текст в кавычках.',"INSERT INTO customers (id, name, city, email) VALUES (9, 'Орлов Игорь', 'Тверь', 'orlov@mail.ru')",1,1,['customers']],
+[9,'Добавьте товар: id 13, «Веб-камера Logitech», категория «Аксессуары», цена 3500, на складе 25 штук.','Значения идут в том же порядке, что и столбцы.',"INSERT INTO products (id, name, category, price, stock) VALUES (13, 'Веб-камера Logitech', 'Аксессуары', 3500, 25)",1,1,['products']],
+[9,'Измените цену товара с id = 6 на 1900.','UPDATE таблица SET столбец = значение WHERE …',"UPDATE products SET price = 1900 WHERE id = 6",1,1,['products']],
+[9,'Увеличьте на 1000 рублей цену всех ноутбуков.','Новое значение можно считать от старого: price = price + 1000.',"UPDATE products SET price = price + 1000 WHERE category = 'Ноутбуки'",1,1,['products']],
+[9,'Измените статус заказа с id = 8 на «в пути».','Не забудьте WHERE, иначе изменятся все заказы.',"UPDATE orders SET status = 'в пути' WHERE id = 8",1,1,['orders']],
+[9,'Удалите все заказы со статусом «отменён».','DELETE FROM таблица WHERE …',"DELETE FROM orders WHERE status = 'отменён'",1,1,['orders']],
+[10,'Создайте таблицу reviews со столбцами id, product_id, rating (все целые числа) и comment (текст до 200 символов).','CREATE TABLE имя (столбец тип, столбец тип, …).',"CREATE TABLE reviews (id INT, product_id INT, rating INT, comment VARCHAR(200))",1,1,['reviews']],
+[10,'Создайте таблицу suppliers со столбцами id (первичный ключ), name и phone.','Для первичного ключа добавьте PRIMARY KEY после типа id.',"CREATE TABLE suppliers (id INT PRIMARY KEY, name VARCHAR(100), phone VARCHAR(20))",1,1,['suppliers']],
+[10,'Создайте таблицу categories со столбцами id и title, затем добавьте в неё запись: id 1, название «Ноутбуки».','Два запроса подряд, через точку с запятой.',"CREATE TABLE categories (id INT, title VARCHAR(50)); INSERT INTO categories (id, title) VALUES (1, 'Ноутбуки')",1,1,['categories']],
+[1, "Выведите все данные из таблицы клиентов.", "Звёздочка * — все столбцы.", "SELECT * FROM customers", 0],
+[1, "Выведите все данные из таблицы заказов.", "Таблица orders.", "SELECT * FROM orders", 0],
+[1, "Выведите название и категорию каждого товара.", "Два столбца через запятую.", "SELECT name, category FROM products", 0],
+[1, "Выведите номер заказа, его статус и сумму.", "Столбцы id, status, amount.", "SELECT id, status, amount FROM orders", 0],
+[1, "Выведите название товара и его цену, уменьшенную на 500 рублей.", "Вычитание прямо в SELECT.", "SELECT name, price-500 FROM products", 0],
+[2, "Выведите заказы со статусом «доставлен».", "Текст в одинарных кавычках.", "SELECT * FROM orders WHERE status = 'доставлен'", 0],
+[2, "Выведите товары, которых нет на складе.", "stock равно 0.", "SELECT * FROM products WHERE stock = 0", 0],
+[2, "Выведите клиентов, у которых указан email.", "IS NOT NULL.", "SELECT * FROM customers WHERE email IS NOT NULL", 0],
+[2, "Выведите товары, названия которых начинаются со слова «Монитор».", "LIKE и знак % в конце шаблона.", "SELECT * FROM products WHERE name LIKE 'Монитор%'", 0],
+[3, "Выведите имена клиентов по алфавиту.", "ORDER BY name.", "SELECT name FROM customers ORDER BY name", 1],
+[3, "Выведите два самых дешёвых товара (название и цена).", "Сортировка по возрастанию и LIMIT 2.", "SELECT name, price FROM products ORDER BY price LIMIT 2", 1],
+[3, "Выведите номер и сумму заказов от самой большой суммы к самой маленькой.", "ORDER BY amount DESC.", "SELECT id, amount FROM orders ORDER BY amount DESC", 1],
+[3, "Выведите статусы заказов без повторов.", "DISTINCT.", "SELECT DISTINCT status FROM orders", 0],
+[3, "Выведите название и цену мониторов от дорогих к дешёвым.", "WHERE, затем ORDER BY.", "SELECT name, price FROM products WHERE category = 'Мониторы' ORDER BY price DESC", 1],
+[4, "Выведите названия товаров строчными буквами.", "Функция LOWER().", "SELECT LOWER(name) FROM products", 0],
+[4, "Выведите название товара и цену, увеличенную на 10%.", "Умножьте цену на 1.1.", "SELECT name, price*1.1 FROM products", 0],
+[4, "Выведите номер заказа и метку: «крупный» при сумме от 20000, иначе «обычный».", "CASE WHEN … THEN … ELSE … END.", "SELECT id, CASE WHEN amount >= 20000 THEN 'крупный' ELSE 'обычный' END FROM orders", 0],
+[4, "Выведите название товара и метку: «нет», если на складе 0, иначе «есть».", "CASE по столбцу stock.", "SELECT name, CASE WHEN stock = 0 THEN 'нет' ELSE 'есть' END FROM products", 0],
+[4, "Выведите название товара и стоимость трёх штук такого товара.", "Умножьте цену на 3.", "SELECT name, price*3 FROM products", 0],
+[5, "Сколько клиентов в таблице?", "COUNT(*).", "SELECT COUNT(*) FROM customers", 0],
+[5, "Какая максимальная сумма заказа?", "MAX(amount).", "SELECT MAX(amount) FROM orders", 0],
+[5, "Сколько всего единиц товара лежит на складе?", "SUM(stock).", "SELECT SUM(stock) FROM products", 0],
+[6, "Выведите статус заказа и число заказов с таким статусом.", "GROUP BY status.", "SELECT status, COUNT(*) FROM orders GROUP BY status", 0],
+[6, "Выведите категорию и суммарное количество товаров на складе.", "SUM(stock) и GROUP BY category.", "SELECT category, SUM(stock) FROM products GROUP BY category", 0],
+[6, "Выведите категорию и максимальную цену товара в ней.", "MAX(price) с группировкой.", "SELECT category, MAX(price) FROM products GROUP BY category", 0],
+[6, "Выведите id клиента и число его заказов.", "GROUP BY customer_id.", "SELECT customer_id, COUNT(*) FROM orders GROUP BY customer_id", 0],
+[6, "Выведите города, где больше одного клиента (город и число клиентов).", "HAVING COUNT(*) > 1.", "SELECT city, COUNT(*) FROM customers GROUP BY city HAVING COUNT(*) > 1", 0],
+[7, "Выведите имя клиента и статус каждого его заказа.", "JOIN по customer_id = id.", "SELECT c.name, o.status FROM customers c JOIN orders o ON c.id = o.customer_id", 0],
+[7, "Выведите имя клиента и сумму заказа для заказов дороже 20000.", "JOIN плюс WHERE по сумме.", "SELECT c.name, o.amount FROM customers c JOIN orders o ON c.id = o.customer_id WHERE o.amount > 20000", 0],
+[7, "Выведите город клиента и номер заказа для заказов в статусе «в пути».", "Город в customers, статус в orders.", "SELECT c.city, o.id FROM customers c JOIN orders o ON c.id = o.customer_id WHERE o.status = 'в пути'", 0],
+[7, "Выведите имя клиента и число его заказов.", "JOIN, COUNT(*) и GROUP BY c.name.", "SELECT c.name, COUNT(*) FROM customers c JOIN orders o ON c.id = o.customer_id GROUP BY c.name", 0],
+[7, "Выведите город и общую сумму заказов клиентов из этого города.", "SUM(o.amount) и GROUP BY c.city.", "SELECT c.city, SUM(o.amount) FROM customers c JOIN orders o ON c.id = o.customer_id GROUP BY c.city", 0],
+[8, "Выведите название и цену товаров дешевле средней цены.", "Подзапрос со средним в скобках.", "SELECT name, price FROM products WHERE price < (SELECT AVG(price) FROM products)", 0],
+[8, "Выведите название самого дорогого товара.", "Сравните price с MAX(price) из подзапроса.", "SELECT name FROM products WHERE price = (SELECT MAX(price) FROM products)", 0],
+[8, "Выведите номер и сумму заказов клиентов из Москвы.", "IN и подзапрос по таблице customers.", "SELECT id, amount FROM orders WHERE customer_id IN (SELECT id FROM customers WHERE city = 'Москва')", 0],
+[8, "Выведите имена клиентов, у которых есть доставленные заказы.", "IN и подзапрос с WHERE по статусу.", "SELECT name FROM customers WHERE id IN (SELECT customer_id FROM orders WHERE status = 'доставлен')", 0],
+[8, "Выведите название и цену товаров дороже, чем «Монитор LG».", "Цену монитора получите подзапросом.", "SELECT name, price FROM products WHERE price > (SELECT price FROM products WHERE name = 'Монитор LG')", 0],
+[8, "Выведите номер и сумму заказов, сумма которых меньше средней.", "Подзапрос с AVG(amount).", "SELECT id, amount FROM orders WHERE amount < (SELECT AVG(amount) FROM orders)", 0],
+[9, "Добавьте заказ: id 11, клиент 8, дата 2026-12-15, статус «новый», сумма 3000.", "INSERT INTO orders (столбцы) VALUES (значения).", "INSERT INTO orders (id, customer_id, order_date, status, amount) VALUES (11, 8, '2026-12-15', 'новый', 3000)", 1, 1, ["orders"]],
+[9, "Установите количество на складе 50 для товара с id = 7.", "UPDATE … SET stock = … WHERE …", "UPDATE products SET stock = 50 WHERE id = 7", 1, 1, ["products"]],
+[9, "Измените город клиента с id = 5 на «Самара».", "Не забудьте WHERE.", "UPDATE customers SET city = 'Самара' WHERE id = 5", 1, 1, ["customers"]],
+[9, "Удалите товары, которых нет на складе.", "DELETE FROM … WHERE stock = 0.", "DELETE FROM products WHERE stock = 0", 1, 1, ["products"]],
+[10, "Создайте таблицу brands со столбцами id (целое) и name (текст до 50 символов).", "CREATE TABLE имя (столбец тип, …).", "CREATE TABLE brands (id INT, name VARCHAR(50))", 1, 1, ["brands"]],
+[10, "Создайте таблицу cities со столбцами id (первичный ключ) и title.", "PRIMARY KEY после типа id.", "CREATE TABLE cities (id INT PRIMARY KEY, title VARCHAR(50))", 1, 1, ["cities"]],
+[10, "Создайте таблицу stores со столбцами id, address, phone.", "Порядок столбцов важен.", "CREATE TABLE stores (id INT, address VARCHAR(100), phone VARCHAR(20))", 1, 1, ["stores"]],
+[10, "Создайте таблицу employees со столбцами id, name, job, salary (целое число).", "salary — тип INT.", "CREATE TABLE employees (id INT, name VARCHAR(100), job VARCHAR(50), salary INT)", 1, 1, ["employees"]],
+[10, "Создайте таблицу coupons со столбцами id, code, discount.", "Названия столбцов — как в задании.", "CREATE TABLE coupons (id INT, code VARCHAR(20), discount INT)", 1, 1, ["coupons"]],
+[10, "Создайте таблицу tags (id, title) и добавьте запись: id 1, «Скидка».", "Два запроса через точку с запятой.", "CREATE TABLE tags (id INT, title VARCHAR(50)); INSERT INTO tags (id, title) VALUES (1, 'Скидка')", 1, 1, ["tags"]],
+[10, "Создайте таблицу warehouses (id, city) и добавьте две записи: (1, «Москва») и (2, «Казань»).", "Можно одним INSERT с двумя наборами значений.", "CREATE TABLE warehouses (id INT, city VARCHAR(50)); INSERT INTO warehouses (id, city) VALUES (1, 'Москва'), (2, 'Казань')", 1, 1, ["warehouses"]]
+];
+T.sort((a,b)=>a[0]-b[0]);
+const TH=[
+`<p><b>SELECT</b> выбирает данные из таблицы: после SELECT перечисляют столбцы, после FROM — таблицу.</p><pre>SELECT * FROM products;
+SELECT name, price FROM products;
+SELECT name AS title FROM products;</pre><p>Звёздочка * означает «все столбцы», AS задаёт псевдоним. В SELECT можно считать: <code>price*1.2</code>. Ключевые слова принято писать заглавными, но регистр не обязателен.</p>`,
+`<p><b>WHERE</b> оставляет только строки, подходящие под условие.</p><ul><li>Сравнения: =, &lt;&gt;, &gt;, &lt;, &gt;=, &lt;=</li><li>Логика: AND, OR, NOT</li><li>IN (…) — значение из списка; BETWEEN a AND b — диапазон, границы включаются</li><li>IS NULL / IS NOT NULL — проверка пустого значения (знак = для NULL не работает)</li></ul><pre>SELECT * FROM customers
+WHERE city = 'Москва' AND email IS NOT NULL;</pre><p>Текст в запросе всегда берётся в одинарные кавычки.</p>`,
+`<p><b>ORDER BY</b> сортирует результат (по умолчанию по возрастанию, DESC — по убыванию). <b>LIMIT n</b> оставляет первые n строк. <b>DISTINCT</b> убирает повторы.</p><pre>SELECT name, price FROM products ORDER BY price DESC LIMIT 3;
+SELECT DISTINCT city FROM customers ORDER BY city;</pre>`,
+`<p>В SELECT можно использовать арифметику (+, −, *, /), функции UPPER(текст) и LOWER(текст), а также условное выражение <b>CASE</b>.</p><pre>SELECT name, price*0.9 AS sale FROM products;
+SELECT name,
+  CASE WHEN price &gt;= 20000 THEN 'дорогой'
+       ELSE 'доступный' END
+FROM products;</pre>`,
+`<p><b>Агрегатные функции</b> считают одно значение по многим строкам: COUNT(*) — число строк, SUM — сумма, AVG — среднее, MIN и MAX — наименьшее и наибольшее.</p><pre>SELECT COUNT(*) FROM products;
+SELECT AVG(price) FROM products WHERE category = 'Мониторы';</pre><p>Условие WHERE срабатывает до подсчёта. Результат — одна строка.</p>`,
+`<p><b>GROUP BY</b> делит строки на группы по значению столбца, и агрегатная функция считает по каждой группе отдельно. <b>HAVING</b> отбирает уже готовые группы.</p><pre>SELECT category, COUNT(*)
+FROM products
+GROUP BY category
+HAVING COUNT(*) &gt; 2;</pre>`,
+`<p>Данные разнесены по таблицам, а <b>JOIN</b> соединяет строки по условию ON. INNER JOIN оставляет только строки с парой, LEFT JOIN — все строки левой таблицы (если пары нет, справа будет пусто).</p><pre>SELECT o.id, c.name
+FROM orders o
+JOIN customers c ON o.customer_id = c.id;</pre>`,
+`<p><b>Подзапрос</b> — это запрос в скобках внутри другого запроса. Его используют в WHERE: для сравнения с одним значением или вместе с IN / NOT IN для списка.</p><pre>SELECT name, price FROM products
+WHERE price &gt; (SELECT AVG(price) FROM products);</pre>`,
+`<p>Запросы <b>INSERT</b>, <b>UPDATE</b> и <b>DELETE</b> меняют данные в таблицах: добавляют, изменяют и удаляют строки. В этом модуле после каждой попытки база возвращается в исходное состояние.</p><pre>INSERT INTO customers (id, name, city, email)
+VALUES (9, 'Орлов Игорь', 'Тверь', 'orlov@mail.ru');
+UPDATE products SET price = 1900 WHERE id = 6;
+DELETE FROM orders WHERE status = 'отменён';</pre>`,
+`<p><b>CREATE TABLE</b> создаёт таблицу: после имени в скобках перечисляют столбцы, у каждого указывают тип. <b>PRIMARY KEY</b> задаёт первичный ключ.</p><pre>CREATE TABLE suppliers (
+  id INT PRIMARY KEY,
+  name VARCHAR(100),
+  phone VARCHAR(20)
+);</pre>`
+];
+const TH2=[
+`<h4>Подробнее</h4><p>Таблица состоит из строк (записей) и столбцов (полей). Запрос ничего не меняет в таблице, он только показывает нужную выборку. Порядок столбцов в результате такой, как вы перечислили после SELECT: в <code>SELECT price, name</code> цена будет первой.</p><p>Вычисляемый столбец не хранится в таблице, он считается заново при каждом запросе. Псевдоним (AS) лишь переименовывает столбец в результате.</p><h4>Типичные ошибки</h4><ul><li>Забыли запятую между столбцами или поставили лишнюю перед FROM.</li><li>Опечатка в названии таблицы или столбца (сверяйтесь со схемой базы).</li><li>Написали * там, где нужны конкретные столбцы: тренажёр проверяет и состав столбцов, и их порядок.</li></ul><p>Справка: <a href="https://dev.mysql.com/doc/refman/8.0/en/select.html" target="_blank" rel="noopener">оператор SELECT в документации MySQL</a>.</p>`,
+`<h4>Подробнее</h4><p>WHERE проверяет условие для каждой строки и оставляет те, где оно истинно. Если условий несколько, AND требует выполнения всех, OR — хотя бы одного. При смешивании AND и OR ставьте скобки: AND выполняется раньше OR.</p><p>NULL означает «значение неизвестно», поэтому сравнения с ним (= NULL, &lt;&gt; NULL) никогда не бывают истинными. Работают только IS NULL и IS NOT NULL.</p><pre>-- клиенты из Москвы или Казани, у которых есть email
+WHERE (city = 'Москва' OR city = 'Казань') AND email IS NOT NULL</pre><h4>Типичные ошибки</h4><ul><li>Написали WHERE email = NULL вместо IS NULL.</li><li>Забыли кавычки у текста или взяли двойные вместо одинарных.</li><li>Использовали строгие знаки &gt; и &lt; там, где нужен BETWEEN: он включает границы диапазона.</li><li>Не поставили скобки при смешивании AND и OR.</li></ul><p>Справка: <a href="https://dev.mysql.com/doc/refman/8.0/en/comparison-operators.html" target="_blank" rel="noopener">операторы сравнения в MySQL</a>.</p>`,
+`<h4>Подробнее</h4><p>Без ORDER BY порядок строк не гарантирован: база может вернуть их как угодно. Если порядок важен, его нужно задавать явно. Сортировать можно по нескольким столбцам: <code>ORDER BY city, name</code> — сначала по городу, внутри города по имени.</p><p>LIMIT берёт строки уже после сортировки, поэтому «три самых дорогих» — это ORDER BY price DESC LIMIT 3. DISTINCT убирает повторы во всей строке результата, а не в одном столбце.</p><h4>Типичные ошибки</h4><ul><li>Поставили LIMIT без ORDER BY и получили случайные строки.</li><li>Написали DESC, когда нужна сортировка по возрастанию (по умолчанию работает ASC).</li><li>Нарушили порядок частей запроса: сначала WHERE, затем ORDER BY, в конце LIMIT.</li></ul><p>Справка: <a href="https://dev.mysql.com/doc/refman/8.0/en/select.html" target="_blank" rel="noopener">оператор SELECT в документации MySQL</a>.</p>`,
+`<h4>Подробнее</h4><p>Выражение в SELECT вычисляется для каждой строки отдельно. Цену со скидкой 10% можно записать как price*0.9. Без псевдонима столбец получит неудобное имя, поэтому добавляйте AS.</p><p>CASE работает как «если… то… иначе»: условия проверяются по порядку, срабатывает первое верное. Без ELSE строки, не подошедшие ни под одно условие, получат NULL.</p><h4>Типичные ошибки</h4><ul><li>Забыли END в конце CASE.</li><li>Неудачный порядок условий: более узкое условие проверяйте раньше широкого.</li><li>Применили UPPER к числовому столбцу: функция работает с текстом.</li><li>Удивились результату 66000.00000000001: дробные числа считаются неточно, поэтому тренажёр округляет результат до сотых.</li></ul><p>Справка: <a href="https://dev.mysql.com/doc/refman/8.0/en/control-flow-functions.html" target="_blank" rel="noopener">CASE и другие условные функции MySQL</a>.</p>`,
+`<h4>Подробнее</h4><p>Агрегатная функция сворачивает набор строк в одно значение. Сначала WHERE отбирает строки, затем функция считает по ним. Поэтому «сколько доставленных заказов» — это COUNT(*) с условием WHERE status = 'доставлен'.</p><p>COUNT(*) считает все строки, а COUNT(столбец) — только те, где значение не NULL. SUM и AVG тоже пропускают NULL: AVG равно сумме, делённой на число непустых значений.</p><h4>Типичные ошибки</h4><ul><li>Вывели обычный столбец рядом с агрегатом (например, name и MAX(price)): без группировки это ошибка или неверный результат. Группировку мы разберём в следующих модулях.</li><li>Поставили агрегат в WHERE (WHERE SUM(amount) &gt; 100): в WHERE агрегаты не используются.</li><li>Перепутали порядок MAX и MIN: сверяйтесь с формулировкой задания.</li></ul><p>Справка: <a href="https://dev.mysql.com/doc/refman/8.0/en/aggregate-functions.html" target="_blank" rel="noopener">агрегатные функции MySQL</a>.</p>`,
+`<h4>Подробнее</h4><p>Запрос выполняется в таком порядке: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY. Поэтому WHERE отбирает строки до группировки, а HAVING фильтрует группы после неё. Всё, что стоит в SELECT вне агрегатной функции, должно быть и в GROUP BY.</p><h4>Типичные ошибки</h4><ul><li>Столбец есть в SELECT, но не указан в GROUP BY.</li><li>Условие на агрегат поставили в WHERE вместо HAVING.</li><li>Условие на обычный столбец (например, city) поставили в HAVING: быстрее и понятнее проверять его в WHERE.</li></ul><p>Справка: <a href="https://dev.mysql.com/doc/refman/8.0/en/aggregate-functions.html" target="_blank" rel="noopener">агрегатные функции MySQL</a>.</p>`,
+`<h4>Подробнее</h4><p>Таблицы связаны ключами: orders.customer_id указывает на customers.id. Условие ON говорит, какие строки считать парой. Когда в обеих таблицах есть столбец с одним именем (например, id), перед ним нужно писать псевдоним таблицы: o.id или c.id. В тренажёре у клиента без заказов при LEFT JOIN в столбце заказа будет NULL.</p><h4>Типичные ошибки</h4><ul><li>Забыли ON: каждая строка одной таблицы соединится с каждой строкой другой.</li><li>Написали id без префикса, и база не понимает, о какой таблице речь.</li><li>Взяли INNER JOIN, когда нужны и клиенты без заказов (там нужен LEFT JOIN).</li><li>Условие ON и условие WHERE перепутаны местами: связь таблиц пишут в ON, отбор строк в WHERE.</li></ul><p>Справка: <a href="https://dev.mysql.com/doc/refman/8.0/en/join.html" target="_blank" rel="noopener">JOIN в MySQL</a>.</p>`,
+`<h4>Подробнее</h4><p>Сначала выполняется внутренний запрос, затем внешний использует его результат. Подзапрос со знаком сравнения должен вернуть ровно одно значение (например, AVG), а подзапрос с IN может вернуть целый столбец значений. Многие задачи можно решить и через JOIN, и через подзапрос: выбирайте то, что для вас понятнее.</p><h4>Типичные ошибки</h4><ul><li>Подзапрос после знака &gt; вернул несколько строк.</li><li>Забыли скобки вокруг подзапроса.</li><li>Использовали NOT IN со списком, в котором есть NULL: такое условие не пропускает ни одной строки.</li></ul><p>Справка: <a href="https://dev.mysql.com/doc/refman/8.0/en/subqueries.html" target="_blank" rel="noopener">подзапросы в MySQL</a>.</p>`,
+`<h4>Подробнее</h4><p>В INSERT лучше перечислять столбцы явно и подставлять значения в том же порядке. Текст и даты берутся в кавычки, числа без кавычек. UPDATE меняет столбцы у тех строк, которые выбрал WHERE, а DELETE удаляет такие строки целиком. Тренажёр проверяет итоговое содержимое таблиц, а не текст запроса, поэтому любое верное решение засчитывается.</p><h4>Типичные ошибки</h4><ul><li>Забыли WHERE: UPDATE изменит, а DELETE удалит <b>все</b> строки таблицы. В реальной базе это одна из самых опасных ошибок.</li><li>Число значений в VALUES не совпадает с числом столбцов или порядок значений перепутан.</li><li>Забыли кавычки у текста или поставили их у числа.</li><li>В UPDATE через запятую перечислили условия вместо SET или забыли слово SET.</li></ul><p>Справка: <a href="https://dev.mysql.com/doc/refman/8.0/en/insert.html" target="_blank" rel="noopener">INSERT</a>, <a href="https://dev.mysql.com/doc/refman/8.0/en/update.html" target="_blank" rel="noopener">UPDATE</a>, <a href="https://dev.mysql.com/doc/refman/8.0/en/delete.html" target="_blank" rel="noopener">DELETE</a> в MySQL.</p>`,
+`<h4>Подробнее</h4><p>Основные типы: INT для целых чисел, VARCHAR(n) для текста длиной до n символов, DATE для дат, DECIMAL(10,2) для денег и других точных дробных чисел. Первичный ключ — уникальный идентификатор строки; внешний ключ связывает таблицы (например, orders.customer_id указывает на customers.id). В этом тренажёре проверяются названия и порядок столбцов, а типы и ключи — нет, но в реальной базе они очень важны.</p><h4>Типичные ошибки</h4><ul><li>Забыли запятую между столбцами или поставили лишнюю после последнего.</li><li>Выбрали слишком короткий VARCHAR, и длинный текст не поместится.</li><li>Пытаетесь создать таблицу, имя которой уже занято.</li><li>Написали INSERT раньше CREATE TABLE: таблицы ещё нет, вставлять некуда.</li></ul><p>Справка: <a href="https://dev.mysql.com/doc/refman/8.0/en/create-table.html" target="_blank" rel="noopener">CREATE TABLE в MySQL</a>.</p>`
+];
+const P=[['Ноутбук Lenovo','Ноутбуки',55000,8],['Ноутбук ASUS','Ноутбуки',72000,5],['Смартфон Samsung','Смартфоны',38000,20],['Смартфон Xiaomi','Смартфоны',21000,35],['Наушники Sony','Аксессуары',6500,40],['Мышь Logitech','Аксессуары',1800,60],['Клавиатура Defender','Аксессуары',1200,0],['Монитор LG','Мониторы',16500,12],['Монитор Samsung','Мониторы',24000,7],['Планшет Huawei','Планшеты',18000,15],['Чехол универсальный','Аксессуары',450,100],['Планшет Apple','Планшеты',48000,3]];
+const C=[['Иванов Пётр','Москва','ivanov@mail.ru'],['Смирнова Анна','Казань','anna@mail.ru'],['Кузнецов Олег','Москва',null],['Попова Мария','Самара','maria@mail.ru'],['Соколов Иван','Казань',null],['Лебедева Ольга','Москва','olga@mail.ru'],['Новиков Денис','Самара','denis@mail.ru'],['Морозова Елена','Тверь','elena@mail.ru']];
+const O=[[1,'2026-11-03','доставлен',55000],[2,'2026-11-05','доставлен',38000],[3,'2026-11-10','отменён',1800],[1,'2026-11-15','доставлен',7700],[4,'2026-11-20','в пути',21000],[6,'2026-12-01','доставлен',72000],[2,'2026-12-03','в пути',16500],[5,'2026-12-05','новый',6500],[7,'2026-12-08','доставлен',24000],[6,'2026-12-10','новый',2250]];
+let i=0,done={};try{done=JSON.parse(localStorage.getItem('sqlp2')||'{}')}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const rd=v=>typeof v=='number'?Math.round(v*100)/100:v;
+let ready=false;
+try{
+alasql('CREATE TABLE products');alasql.tables.products.data=P.map((r,k)=>({id:k+1,name:r[0],category:r[1],price:r[2],stock:r[3]}));
+alasql('CREATE TABLE customers');alasql.tables.customers.data=C.map((r,k)=>({id:k+1,name:r[0],city:r[1],email:r[2]}));
+alasql('CREATE TABLE orders');alasql.tables.orders.data=O.map((r,k)=>({id:k+1,customer_id:r[0],order_date:r[1],status:r[2],amount:r[3]}));
+ready=true}catch(e){}
+const BASE=['products','customers','orders'];
+function reset(){Object.keys(alasql.tables).filter(n=>!BASE.includes(n)).forEach(n=>alasql('DROP TABLE '+n));
+alasql('DROP TABLE IF EXISTS products');alasql('CREATE TABLE products (id INT, name VARCHAR(100), category VARCHAR(50), price INT, stock INT)');alasql.tables.products.data=P.map((r,k)=>({id:k+1,name:r[0],category:r[1],price:r[2],stock:r[3]}));
+alasql('DROP TABLE IF EXISTS customers');alasql('CREATE TABLE customers (id INT, name VARCHAR(100), city VARCHAR(50), email VARCHAR(100))');alasql.tables.customers.data=C.map((r,k)=>({id:k+1,name:r[0],city:r[1],email:r[2]}));
+alasql('DROP TABLE IF EXISTS orders');alasql('CREATE TABLE orders (id INT, customer_id INT, order_date VARCHAR(10), status VARCHAR(20), amount INT)');alasql.tables.orders.data=O.map((r,k)=>({id:k+1,customer_id:r[0],order_date:r[1],status:r[2],amount:r[3]}))}
+function snap(){const s={};Object.keys(alasql.tables).sort().forEach(n=>{const q=alasql.tables[n],cs=(q.columns||[]).map(c=>c.columnid);s[n]={c:cs.map(c=>String(c).toLowerCase()),d:q.data.map(r=>(cs.length?cs:Object.keys(r).sort()).map(c=>r[c]==null?null:rd(r[c])))}});return JSON.stringify(s)}
+function tblT(n){const q=alasql.tables[n];if(!q)return'<p class="bad-t">Таблица '+esc(n)+' не создана</p>';const k=q.columns&&q.columns.length?q.columns.map(c=>c.columnid):Object.keys(q.data[0]||{});
+return'<p style="margin:8px 0 0"><b>'+esc(n)+'</b></p><div class="w"><table><tr>'+k.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr>'+q.data.map(r=>'<tr>'+k.map(x=>'<td>'+esc(r[x]==null?'NULL':rd(r[x]))+'</td>').join('')+'</tr>').join('')+'</table></div>'}
+function expDml(t){reset();alasql(t[3]);const h=t[6].map(n=>tblT(n)).join('');reset();return h}
+function runDml(u,t,o){const f=u.trim().split(/\s+/)[0].toUpperCase();
+if(!['INSERT','UPDATE','DELETE','CREATE'].includes(f)){o.innerHTML='<p class="bad-t">В этом задании нужен запрос INSERT, UPDATE, DELETE или CREATE TABLE.</p>';return}
+let st,sh;reset();
+try{alasql(u);st=snap();sh=t[6].map(n=>tblT(n)).join('')}catch(e){reset();o.innerHTML='<p class="bad-t">Ошибка в запросе: '+esc(e.message||e)+'</p>';return}
+reset();alasql(t[3]);const ex=snap();reset();const ok=st===ex;
+if(ok){done[i]=1;try{localStorage.setItem('sqlp2',JSON.stringify(done))}catch(e){}}
+o.innerHTML='<p class="'+(ok?'ok-t':'bad-t')+'">'+(ok?'Верно! Состояние таблиц совпало с ожидаемым.':'Состояние таблиц не совпало с ожидаемым. Сравните его с вкладкой «Результат».')+'</p>'+sh+(ok?'<p class="m">Эталонное решение:</p><pre>'+esc(t[3])+'</pre><button class="b" onclick="go(i+1)">Следующая задача →</button>':'');
+drawDots();$('#prog').textContent='Решено '+Object.keys(done).length+' из '+T.length}
+const norm=a=>a.map(r=>JSON.stringify(Object.values(r).map(rd)));
+function tbl(rows){if(!rows.length)return'<p class="m">Пустой результат</p>';const k=Object.keys(rows[0]);
+return'<div class="w"><table><tr>'+k.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr>'+rows.slice(0,50).map(r=>'<tr>'+k.map(x=>'<td>'+esc(r[x]==null?'NULL':rd(r[x]))+'</td>').join('')+'</tr>').join('')+'</table></div>'}
+function show(){const t=T[i];$('#mod').textContent='Модуль '+t[0]+'. '+M[t[0]-1];$('#q').textContent=(i+1)+'. '+t[1];
+$('#sql').value='';$('#out').innerHTML='';$('#th').open=false;$('#thb').innerHTML=TH[t[0]-1]+TH2[t[0]-1];$('#exp').open=false;$('#exp').querySelector('summary').textContent='Результат'+(t[4]?'':' (порядок строк не важен)');try{$('#expb').innerHTML=ready?(t[5]?expDml(t):tbl(alasql(t[3]))):''}catch(e){$('#expb').innerHTML='<p class="m">Не удалось построить результат.</p>'};$('#hint').hidden=true;$('#hint').textContent='Подсказка: '+t[2];
+drawDots();
+$('#prog').textContent='Решено '+Object.keys(done).length+' из '+T.length;
+if(!ready)$('#out').innerHTML='<p class="bad-t">Не удалось загрузить движок SQL. Проверьте подключение к интернету и обновите страницу.</p>'}
+function drawDots(){$('#dots').innerHTML=M.map((nm,k)=>{const ix=[];T.forEach((x,j)=>{if(x[0]==k+1)ix.push(j)});const n=ix.filter(j=>done[j]).length;
+return'<div class="mg"><div class="ml'+(T[i][0]==k+1?' cm':'')+'">Модуль '+(k+1)+'. '+nm+'<span>'+n+'/'+ix.length+'</span></div><div class="dr">'+ix.map(j=>'<button type="button" class="d'+(j==i?' cur':'')+(done[j]?' ok':'')+'" onclick="go('+j+')" aria-label="Задача '+(j+1)+'">'+(j+1)+'</button>').join('')+'</div></div>'}).join('')}
+function go(j){i=(j+T.length)%T.length;show()}
+function hnt(){$('#hint').hidden=false}
+function runq(){if(!ready)return;const u=$('#sql').value.trim().replace(/;+$/,'');const t=T[i],o=$('#out');
+if(t[5]){runDml(u,t,o);return}
+if(!/^select\b/i.test(u)){o.innerHTML='<p class="bad-t">В этой версии доступны только запросы SELECT.</p>';return}
+let raw;try{raw=alasql(u)}catch(e){o.innerHTML='<p class="bad-t">Ошибка в запросе: '+esc(e.message||e)+'</p>';return}
+let a=norm(raw),b=norm(alasql(t[3]));if(!t[4]){a.sort();b.sort()}
+const ok=JSON.stringify(a)==JSON.stringify(b);
+if(ok){done[i]=1;try{localStorage.setItem('sqlp2',JSON.stringify(done))}catch(e){}}
+o.innerHTML='<p class="'+(ok?'ok-t':'bad-t')+'">'+(ok?'Верно! Результат совпал с эталонным.':'Результат не совпал с ожидаемым. Проверьте условие, порядок столбцов и сортировку.')+'</p>'+tbl(raw)+(ok?'<p class="m">Эталонное решение:</p><pre>'+esc(t[3])+'</pre><button class="b" onclick="go(i+1)">Следующая задача →</button>':'');
+drawDots();$('#prog').textContent='Решено '+Object.keys(done).length+' из '+T.length}
+$('#sql').addEventListener('keydown',e=>{if(e.ctrlKey&&e.key=='Enter')runq()});
+if(ready)$('#tabs').innerHTML=['products','customers','orders'].map(n=>'<p style="margin:12px 0 0"><b>'+n+'</b> <span class="m">('+alasql.tables[n].data.length+' строк)</span></p>'+tbl(alasql('SELECT * FROM '+n))).join('');
+show();
+</script></body></html>
